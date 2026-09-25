@@ -18,23 +18,16 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 namespace axionfx {
 
 void Limiter::configure(float sampleRate) {
     mSampleRate = sampleRate;
-    mLookaheadSamples = std::min(static_cast<int>(sampleRate * LOOKAHEAD_MS / 1000.0f),
-                                  MAX_LOOKAHEAD_SAMPLES);
-    if (mLookaheadSamples < 1) mLookaheadSamples = 1;
-
-    if (mReleaseMs > 0.0f) {
+    if (mReleaseMs > 0.0f && sampleRate > 0.0f) {
         mReleaseCoeff = std::exp(-1.0f / (sampleRate * mReleaseMs / 1000.0f));
     } else {
         mReleaseCoeff = 0.0f;
     }
-
-    reset();
 }
 
 void Limiter::setThreshold(float dB) {
@@ -52,6 +45,8 @@ void Limiter::setRelease(float ms) {
 void Limiter::process(float* buffer, int frames) {
     if (!mEnabled) return;
 
+    // Zero-latency peak limiter (no lookahead delay). Lookahead delay lines
+    // were zeroed on ExoPlayer/Muzza SET_CONFIG churn and muted playback.
     for (int f = 0; f < frames; f++) {
         float inL = buffer[f * 2];
         float inR = buffer[f * 2 + 1];
@@ -69,15 +64,8 @@ void Limiter::process(float* buffer, int frames) {
             mGain = mReleaseCoeff * mGain + (1.0f - mReleaseCoeff) * targetGain;
         }
 
-        float outL = mDelayL[mDelayPos] * mGain;
-        float outR = mDelayR[mDelayPos] * mGain;
-
-        mDelayL[mDelayPos] = inL;
-        mDelayR[mDelayPos] = inR;
-        mDelayPos = (mDelayPos + 1) % mLookaheadSamples;
-
-        buffer[f * 2] = outL;
-        buffer[f * 2 + 1] = outR;
+        buffer[f * 2] = inL * mGain;
+        buffer[f * 2 + 1] = inR * mGain;
     }
 }
 
@@ -86,9 +74,6 @@ void Limiter::setEnabled(bool enabled) {
 }
 
 void Limiter::reset() {
-    std::memset(mDelayL, 0, sizeof(mDelayL));
-    std::memset(mDelayR, 0, sizeof(mDelayR));
-    mDelayPos = 0;
     mGain = 1.0f;
 }
 

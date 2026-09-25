@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">Av</string>
     <string name="mode_on">Always On</string>
     <string name="mode_media">Media Only</string>
@@ -28,7 +28,7 @@
     <string name="status_tap_to_enable">Tap master switch to enable</string>
     <!-- Master -->
     <string name="category_master">Master Limiter</string>
-    <string name="master_enable_title">Enable AxionFx</string>
+    <string name="master_enable_title">Enable BMobile FX</string>
     <string name="master_enable_summary">Global audio processing engine</string>
     <string name="media_only_title">Media-only mode</string>
     <string name="media_only_summary">Only process audio during media playback</string>
@@ -219,13 +219,13 @@
     <string name="presets_confirm_rename">Rename</string>
     <string name="presets_confirm_save">Save</string>
     <string name="presets_confirm_cancel">Cancel</string>
-    <string name="presets_share_subject">AxionFx Preset: %1$s</string>
-    <string name="presets_share_text">Check out my custom AxionFx audio preset: %1$s!</string>
+    <string name="presets_share_subject">BMobile FX Preset: %1$s</string>
+    <string name="presets_share_text">Check out my custom BMobile FX audio preset: %1$s!</string>
     <!-- Notification -->
-    <string name="notification_channel">AxionFx Audio Processing</string>
-    <string name="notification_title">AxionFx</string>
+    <string name="notification_channel">BMobile FX Audio Processing</string>
+    <string name="notification_title">BMobile FX</string>
     <string name="notification_text">Audio processing active</string>
-    <string name="notification_title_idle">AxionFx — Standby</string>
+    <string name="notification_title_idle">BMobile FX — Standby</string>
     <string name="notification_text_idle">Waiting for media playback</string>
     <string name="notification_text_not_processing">Audio processing inactive</string>
     <!-- Power notice -->

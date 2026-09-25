@@ -53,6 +53,7 @@ public:
 private:
     std::atomic<uint64_t> mProcessCallCount{0};
     bool mMasterEnabled = false;
+    bool mConfigured = false;
     float mSampleRate = 48000.0f;
     float mOutputGain = 1.0f;
     float mPanL = 1.0f;

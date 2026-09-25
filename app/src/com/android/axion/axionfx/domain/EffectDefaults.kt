@@ -45,7 +45,9 @@ object EffectDefaults {
 
     const val COMPRESSOR_ENABLED = false
     const val AGC_ENABLED = false
-    const val LIMITER_ENABLED = true
+    // Off by default: lookahead limiter previously muted ExoPlayer/Muzza on reconfig.
+    // Zero-latency limiter is safe, but keep opt-in until proven on all devices.
+    const val LIMITER_ENABLED = false
     const val LIMITER_THRESHOLD = -10
 
     const val REVERB_ENABLED = false

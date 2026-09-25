@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 AxionOS
+ * Copyright 2025-2026 AxionOS / BMobile
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,10 +28,10 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.media.audiofx.AudioEffect
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import android.os.Looper
 import android.util.Log
 import com.android.axion.axionfx.AxionFxActivity
 import com.android.axion.axionfx.R
@@ -56,8 +56,11 @@ class AxionFxService : Service() {
 
     private val routingThread = HandlerThread("AxionFxRouting").apply { start() }
     private val routingHandler = Handler(routingThread.looper)
+    private val sessionThread = HandlerThread("AxionFxSessions").apply { start() }
+    private val sessionHandler = Handler(sessionThread.looper)
     private val audioManager by lazy { getSystemService(AudioManager::class.java) }
     private var lastAppliedCategory: DeviceCategory? = null
+    private var sessionTracker: SessionTracker? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val heartbeatMonitor = EffectHeartbeatMonitor(
@@ -78,13 +81,10 @@ class AxionFxService : Service() {
         }
     }
 
-    private val audioPlaybackCallback = object : AudioManager.AudioPlaybackCallback() {
-        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-            scheduleRoutingEval()
-            val isActive = configs?.isNotEmpty() == true
-            if (isActive != lastPlaybackActive) {
-                lastPlaybackActive = isActive
-                onPlaybackActivityChanged(isActive)
+    private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            sessionHandler.post {
+                sessionTracker?.onPlaybackConfigs(configs)
             }
         }
     }
@@ -94,30 +94,49 @@ class AxionFxService : Service() {
         instance = this
         prefs = getPrefs(this)
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(_masterEnabled.value, _chainHealthyFlow.value))
+        startForeground(
+            NOTIFICATION_ID,
+            buildNotification(_masterEnabled.value, _chainHealthyFlow.value),
+        )
+        // Do not attach session 0 (OUTPUT_MIX): AudioFlinger suspends it whenever any
+        // per-session effect (e.g. Crosshatch ma_music_helper) is enabled — streamers
+        // (YouTube / YTM / Spotify / Amazon Music / Muzza) never hear FX on session 0.
         _autoSwitchEnabled.value = prefs.getBoolean(KEY_AUTO_SWITCH, true)
+        sessionTracker = SessionTracker(
+            audioManager = audioManager,
+            handler = sessionHandler,
+            isMasterEnabled = { prefs.getBoolean(KEY_MASTER_ENABLED, true) },
+            onAttached = { _ ->
+                restoreSettings()
+            },
+            onSessionsChanged = {
+                val active = AxionFxController.hasActiveSessions()
+                if (active != lastPlaybackActive) {
+                    lastPlaybackActive = active
+                    onPlaybackActivityChanged(active)
+                } else {
+                    _mediaPlaying.value = active
+                }
+            },
+        )
         audioManager?.registerAudioDeviceCallback(deviceCallback, routingHandler)
-        audioManager?.registerAudioPlaybackCallback(audioPlaybackCallback, Handler(Looper.getMainLooper()))
-        lastPlaybackActive = audioManager?.activePlaybackConfigurations?.isNotEmpty() == true
-        _mediaPlaying.value = lastPlaybackActive
-        if (lastPlaybackActive) heartbeatMonitor.onPlaybackStarted()
-
+        audioManager?.registerAudioPlaybackCallback(playbackCallback, sessionHandler)
+        sessionHandler.post { sessionTracker?.start() }
         serviceScope.launch {
             combine(_masterEnabled, _chainHealthyFlow) { enabled, healthy -> enabled to healthy }
-            .collect { (enabled, healthy) ->
-                val suppressed = !enabled && !isNotificationActive()
-                if (!suppressed) {
-                    updateNotification()
+                .distinctUntilChanged()
+                .collect { (enabled, _) ->
+                    val suppressed = !enabled && !isNotificationActive()
+                    if (!suppressed) {
+                        updateNotification()
+                    }
                 }
-            }
         }
-
         serviceScope.launch {
             heartbeatMonitor.isHealthy.collect { healthy ->
                 _chainHealthyFlow.value = healthy
             }
         }
-
         scheduleRoutingEval()
     }
 
@@ -129,9 +148,32 @@ class AxionFxService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
+                val sessionId = intent.getIntExtra(
+                    AudioEffect.EXTRA_AUDIO_SESSION,
+                    AudioEffect.ERROR_BAD_VALUE,
+                )
+                sessionHandler.post { sessionTracker?.onOpenIntent(sessionId) }
+            }
+            AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
+                val sessionId = intent.getIntExtra(
+                    AudioEffect.EXTRA_AUDIO_SESSION,
+                    AudioEffect.ERROR_BAD_VALUE,
+                )
+                sessionHandler.post { sessionTracker?.onCloseIntent(sessionId) }
+            }
+            ACTION_RESYNC_SESSIONS -> {
+                sessionHandler.post { sessionTracker?.resyncFromAudioManager("explicit") }
+            }
         }
-        AxionFxController.attachSession(0)
-        restoreSettings()
+        val masterEnabled = prefs.getBoolean(KEY_MASTER_ENABLED, true)
+        if (!masterEnabled) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // Re-scan active players when service is poked (boot / QS / Settings).
+        sessionHandler.post { sessionTracker?.resyncFromAudioManager("start-command") }
         return START_STICKY
     }
 
@@ -140,9 +182,12 @@ class AxionFxService : Service() {
     override fun onDestroy() {
         instance = null
         audioManager?.unregisterAudioDeviceCallback(deviceCallback)
-        audioManager?.unregisterAudioPlaybackCallback(audioPlaybackCallback)
+        audioManager?.unregisterAudioPlaybackCallback(playbackCallback)
+        sessionHandler.post { sessionTracker?.stop() }
+        sessionTracker = null
         routingHandler.removeCallbacks(evalRunnable)
         routingThread.quitSafely()
+        sessionThread.quitSafely()
         heartbeatMonitor.stop()
         serviceScope.cancel()
         AxionFxController.releaseAll()
@@ -222,7 +267,7 @@ class AxionFxService : Service() {
         AxionFxController.setWidenerEnabled(prefs.getBoolean(KEY_WIDENER_ENABLED, false))
 
         AxionFxController.setParameter(0x501, prefs.getInt("limiter_threshold", -10))
-        AxionFxController.setLimiterEnabled(prefs.getBoolean(KEY_LIMITER_ENABLED, true))
+        AxionFxController.setLimiterEnabled(prefs.getBoolean(KEY_LIMITER_ENABLED, false))
 
         AxionFxController.setReverbRoomSize(prefs.getInt(KEY_REVERB_ROOM, 50))
         AxionFxController.setReverbWet(prefs.getInt(KEY_REVERB_WET, 30))
@@ -296,10 +341,6 @@ class AxionFxService : Service() {
         val title: String
         val text: String
         when {
-            !masterEnabled && !chainHealthy -> {
-                title = getString(R.string.notification_title_idle)
-                text = getString(R.string.notification_text_not_processing)  
-            }
             !masterEnabled -> {
                 title = getString(R.string.notification_title_idle)
                 text = getString(R.string.notification_text_not_processing)
@@ -366,6 +407,7 @@ class AxionFxService : Service() {
         private const val HEARTBEAT_PARAM = 0x103
 
         private const val ACTION_STOP = "com.android.axion.axionfx.STOP"
+        const val ACTION_RESYNC_SESSIONS = "com.android.axion.axionfx.RESYNC_SESSIONS"
         internal var instance: AxionFxService? = null
         private val _mediaPlaying = MutableStateFlow(false)
         val mediaPlayingFlow: StateFlow<Boolean> = _mediaPlaying.asStateFlow()

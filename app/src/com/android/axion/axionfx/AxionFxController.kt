@@ -31,15 +31,46 @@ object AxionFxController {
 
     private val sessions = mutableMapOf<Int, AudioEffect>()
 
-    fun getSessionId(): Int = sessions.keys.firstOrNull() ?: -1
+    fun getSessionId(): Int = sessions.keys.firstOrNull { it > 0 } ?: sessions.keys.firstOrNull() ?: -1
+
+    fun activeSessionIds(): Set<Int> = sessions.keys.toSet()
+
+    fun hasSession(sessionId: Int): Boolean = sessions.containsKey(sessionId)
+
+    fun ensureEnabled(sessionId: Int) {
+        val effect = sessions[sessionId] ?: return
+        try {
+            if (!effect.enabled) {
+                effect.enabled = true
+                Log.d(TAG, "Re-enabled session $sessionId")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "ensureEnabled failed session=$sessionId", e)
+            // Effect may be dead — drop and let tracker reattach.
+            sessions.remove(sessionId)
+            try {
+                effect.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     fun attachSession(sessionId: Int): Boolean {
-        if (sessions.containsKey(sessionId)) return true
+        if (sessionId <= 0) {
+            Log.w(TAG, "Refusing global/output-mix session $sessionId (suspended by per-session FX)")
+            return false
+        }
+        if (sessions.containsKey(sessionId)) {
+            ensureEnabled(sessionId)
+            return sessions.containsKey(sessionId)
+        }
         return try {
             val effect = AudioEffect(EFFECT_TYPE_UUID, EFFECT_IMPL_UUID, 0, sessionId)
-            effect.enabled = true
+            // Stay disabled until prefs are pushed — avoids processing with
+            // unset engine state while ExoPlayer/Muzza is already writing.
+            effect.enabled = false
             sessions[sessionId] = effect
-            Log.d(TAG, "Attached to session $sessionId")
+            Log.d(TAG, "Attached to session $sessionId (pending enable)")
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to attach session $sessionId", e)

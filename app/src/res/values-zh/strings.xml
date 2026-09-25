@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">關閉</string>
     <string name="mode_on">永遠開啟</string>
     <string name="mode_media">僅媒體</string>
@@ -223,7 +223,7 @@
     <string name="presets_share_text">來看看我自訂的 AxionFx 音訊預設集：%1$s！</string>
     <!-- Notification -->
     <string name="notification_channel">AxionFx 音訊處理</string>
-    <string name="notification_title">AxionFx</string>
+    <string name="notification_title">BMobile FX</string>
     <string name="notification_text">音訊處理中</string>
     <string name="notification_title_idle">AxionFx — 待機中</string>
     <string name="notification_text_idle">等待媒體播放</string>

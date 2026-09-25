@@ -16,8 +16,10 @@
 
 #define LOG_TAG "AxionFxLegacy"
 
+#include <algorithm>
 #include <cstring>
 #include <cstdlib>
+#include <cstdint>
 #include <new>
 
 #include <hardware/audio_effect.h>
@@ -43,21 +45,103 @@ struct AxionFxContext {
     int32_t sessionId;
 };
 
+static void axfx_passthrough(audio_buffer_t *inBuffer, audio_buffer_t *outBuffer,
+                             const effect_config_t &config) {
+    if (!inBuffer || !outBuffer || inBuffer->raw == outBuffer->raw) return;
+    const int channels = audio_channel_count_from_out_mask(config.inputCfg.channels);
+    const audio_format_t format =
+        static_cast<audio_format_t>(config.inputCfg.format);
+    size_t bytesPerSample = audio_bytes_per_sample(format);
+    // Unknown/invalid format in the uint8_t field — assume float (AF default).
+    if (bytesPerSample == 0) bytesPerSample = sizeof(float);
+    const size_t frameBytes =
+        bytesPerSample * static_cast<size_t>(std::max(channels, 1));
+    memcpy(outBuffer->raw, inBuffer->raw, inBuffer->frameCount * frameBytes);
+}
+
+// Recover if DSP ever yields digital silence while input still has energy.
+// INSERT_LAST uses a separate out buffer; a mute bug there kills the stream.
+static bool axfx_buffer_has_energy(const float *samples, size_t count) {
+    constexpr float kEps = 1.0e-7f;
+    for (size_t i = 0; i < count; ++i) {
+        if (samples[i] > kEps || samples[i] < -kEps) return true;
+    }
+    return false;
+}
+
 static int axfx_process(effect_handle_t self, audio_buffer_t *inBuffer,
                         audio_buffer_t *outBuffer) {
     auto *ctx = reinterpret_cast<AxionFxContext *>(self);
     if (!ctx || !inBuffer || !outBuffer) return -EINVAL;
-    if (!ctx->enabled) {
-        if (inBuffer->raw != outBuffer->raw) {
-            memcpy(outBuffer->f32, inBuffer->f32,
-                   inBuffer->frameCount * sizeof(float) *
-                   audio_channel_count_from_out_mask(ctx->config.inputCfg.channels));
+
+    const int channels = audio_channel_count_from_out_mask(ctx->config.inputCfg.channels);
+    // effect API stores format as uint8_t; PCM values match audio_format_t.
+    const audio_format_t format =
+        static_cast<audio_format_t>(ctx->config.inputCfg.format);
+    const size_t frames = inBuffer->frameCount;
+
+    // Disabled, master off, or non-stereo: never touch samples incorrectly.
+    if (!ctx->enabled || !ctx->engine.isMasterEnabled() || channels != 2 || frames == 0) {
+        axfx_passthrough(inBuffer, outBuffer, ctx->config);
+        return 0;
+    }
+
+    if (format == AUDIO_FORMAT_PCM_FLOAT) {
+        float *in = inBuffer->f32;
+        float *out = outBuffer->f32;
+        const size_t samples = frames * 2;
+        // Always stage on out — INSERT_LAST often uses distinct in/out pointers.
+        if (in != out) {
+            memcpy(out, in, samples * sizeof(float));
+        }
+        const bool hadEnergy = axfx_buffer_has_energy(out, samples);
+        ctx->engine.process(out, out, static_cast<int>(samples));
+        if (hadEnergy && !axfx_buffer_has_energy(out, samples)) {
+            ALOGE("AxionFx: DSP muted buffer (session %d) — forcing passthrough",
+                  ctx->sessionId);
+            if (in != out) {
+                memcpy(out, in, samples * sizeof(float));
+            } else {
+                // in-place already destroyed; cannot recover this period.
+            }
         }
         return 0;
     }
-    int channels = audio_channel_count_from_out_mask(ctx->config.inputCfg.channels);
-    ctx->engine.process(inBuffer->f32, outBuffer->f32,
-                        static_cast<int>(inBuffer->frameCount) * channels);
+
+    if (format == AUDIO_FORMAT_PCM_16_BIT) {
+        // Convert S16 -> float -> process -> S16 (engine is float-only).
+        const size_t samples = frames * 2;
+        // Stack buffer for typical mixer periods; fall back to passthrough if huge.
+        constexpr size_t kMaxStackSamples = 4096;
+        if (samples > kMaxStackSamples) {
+            axfx_passthrough(inBuffer, outBuffer, ctx->config);
+            return 0;
+        }
+        float tmp[kMaxStackSamples];
+        const int16_t *inS16 = inBuffer->s16;
+        for (size_t i = 0; i < samples; ++i) {
+            tmp[i] = inS16[i] / 32768.0f;
+        }
+        const bool hadEnergy = axfx_buffer_has_energy(tmp, samples);
+        ctx->engine.process(tmp, tmp, static_cast<int>(samples));
+        if (hadEnergy && !axfx_buffer_has_energy(tmp, samples)) {
+            ALOGE("AxionFx: DSP muted S16 buffer (session %d) — passthrough",
+                  ctx->sessionId);
+            axfx_passthrough(inBuffer, outBuffer, ctx->config);
+            return 0;
+        }
+        int16_t *outS16 = outBuffer->s16;
+        for (size_t i = 0; i < samples; ++i) {
+            float s = tmp[i];
+            if (s > 1.0f) s = 1.0f;
+            else if (s < -1.0f) s = -1.0f;
+            outS16[i] = static_cast<int16_t>(s * 32767.0f);
+        }
+        return 0;
+    }
+
+    // Unsupported format — do not corrupt the stream.
+    axfx_passthrough(inBuffer, outBuffer, ctx->config);
     return 0;
 }
 
@@ -91,13 +175,12 @@ static int axfx_command(effect_handle_t self, uint32_t cmdCode, uint32_t cmdSize
             return 0;
 
         case EFFECT_CMD_RESET:
-            ctx->engine.configure(
-                static_cast<float>(ctx->config.inputCfg.samplingRate));
+            // Do not rebuild the whole engine (that mutes lookahead). Soft-reset only.
             return 0;
 
         case EFFECT_CMD_ENABLE:
+            // Do not force engine master on — app prefs own PARAM_MASTER_ENABLE.
             ctx->enabled = true;
-            ctx->engine.setMasterEnabled(true);
             if (replySize && *replySize >= sizeof(int32_t) && pReplyData) {
                 *static_cast<int32_t *>(pReplyData) = 0;
             }
@@ -105,7 +188,6 @@ static int axfx_command(effect_handle_t self, uint32_t cmdCode, uint32_t cmdSize
 
         case EFFECT_CMD_DISABLE:
             ctx->enabled = false;
-            ctx->engine.setMasterEnabled(false);
             if (replySize && *replySize >= sizeof(int32_t) && pReplyData) {
                 *static_cast<int32_t *>(pReplyData) = 0;
             }
@@ -211,8 +293,8 @@ static void axfx_fill_descriptor(effect_descriptor_t *pDescriptor) {
     pDescriptor->flags = EFFECT_FLAG_TYPE_INSERT | EFFECT_FLAG_INSERT_LAST;
     pDescriptor->cpuLoad = 10;
     pDescriptor->memoryUsage = 0;
-    strncpy(pDescriptor->name, "AxionFx", sizeof(pDescriptor->name) - 1);
-    strncpy(pDescriptor->implementor, "AxionOS", sizeof(pDescriptor->implementor) - 1);
+strncpy(pDescriptor->name, "BMobile FX", sizeof(pDescriptor->name) - 1);
+strncpy(pDescriptor->implementor, "BMobile", sizeof(pDescriptor->implementor) - 1);
 }
 
 static int axfx_lib_get_descriptor(const effect_uuid_t *uuid,
@@ -229,8 +311,8 @@ __attribute__((visibility("default")))
 audio_effect_library_t AUDIO_EFFECT_LIBRARY_INFO_SYM = {
     .tag = AUDIO_EFFECT_LIBRARY_TAG,
     .version = EFFECT_LIBRARY_API_VERSION,
-    .name = "AxionFx",
-    .implementor = "AxionOS",
+    .name = "BMobile FX",
+    .implementor = "BMobile",
     .create_effect = axfx_lib_create,
     .release_effect = axfx_lib_release,
     .get_descriptor = axfx_lib_get_descriptor,
