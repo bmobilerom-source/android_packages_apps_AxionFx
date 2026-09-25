@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx 음향 효과</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">사용 안함</string>
     <string name="mode_on">항상 켜짐</string>
     <string name="mode_media">미디어만</string>
@@ -27,22 +27,22 @@
     <string name="status_effects_active">%1$d개의 효과 활성화됨 \u2022 %2$d 부스트</string>
     <string name="status_tap_to_enable">마스터 스위치를 탭하여 활성화</string>
     <!-- Master -->
-    <string name="category_master">마스터 리미터</string>
-    <string name="master_enable_title">AxionFx 활성화</string>
-    <string name="master_enable_summary">전역 오디오 처리 엔진</string>
-    <string name="media_only_title">미디어 전용 모드</string>
-    <string name="media_only_summary">미디어가 재생 중일 때만 오디오 처리</string>
-    <string name="output_gain_title">출력 게인</string>
-    <string name="output_gain_summary">음량 부스트/감소</string>
-    <string name="output_pan_title">출력 벨런스</string>
-    <string name="output_pan_summary">좌/우 벨런스</string>
-    <string name="limiter_threshold_title">리미터 임계값</string>
-    <string name="limiter_threshold_summary">리미터 천장 높이</string>
-    <string name="surround_delay_title">서라운드 딜레이</string>
-    <string name="surround_delay_summary">효과 타이밍 있음</string>
-    <string name="surround_width_title">서라운드 너비</string>
-    <string name="surround_width_summary">채널 간 혼합 수준</string>
-    <string name="reset_all">모두 재설정</string>
+    <string name="category_master">Master Limiter</string>
+    <string name="master_enable_title">Enable BMobile FX</string>
+    <string name="master_enable_summary">Global audio processing engine</string>
+    <string name="media_only_title">Media-only mode</string>
+    <string name="media_only_summary">Only process audio during media playback</string>
+    <string name="output_gain_title">Output Gain</string>
+    <string name="output_gain_summary">Volume boost/cut</string>
+    <string name="output_pan_title">Output Balance</string>
+    <string name="output_pan_summary">Left/right balance</string>
+    <string name="limiter_threshold_title">Limiter Threshold</string>
+    <string name="limiter_threshold_summary">Limiter ceiling level</string>
+    <string name="surround_delay_title">Surround Delay</string>
+    <string name="surround_delay_summary">Haas effect timing</string>
+    <string name="surround_width_title">Surround Width</string>
+    <string name="surround_width_summary">Cross-channel mix level</string>
+    <string name="reset_all">Reset All</string>
     <!-- Effects navigation -->
     <string name="category_effects">고급 효과</string>
     <string name="nav_equalizer">이퀄라이저</string>
@@ -219,15 +219,14 @@
     <string name="presets_confirm_rename">Rename</string>
     <string name="presets_confirm_save">구하다</string>
     <string name="presets_confirm_cancel">취소</string>
-    <string name="presets_share_subject">AxionFx 프리셋: %1$s</string>
-    <string name="presets_share_text">나의 AxionFx 오디오 프리셋을 사용해 보세요: %1$s!</string>
+    <string name="presets_share_subject">BMobile FX Preset: %1$s</string>
+    <string name="presets_share_text">Check out my custom BMobile FX audio preset: %1$s!</string>
     <!-- Notification -->
-    <string name="notification_channel">AxionFx 오디오 처리</string>
-    <string name="notification_title">AxionFx 음향 효과</string>
-    <string name="notification_text">오디오 처리 활성화됨</string>
-    <string name="notification_title_idle">AxionFx - 대기</string>
-    <string name="notification_text_idle">미디어 재생을 기다리는 중</string>
-    <string name="notification_text_not_processing">Audio processing inactive</string>
+    <string name="notification_channel">BMobile FX Audio Processing</string>
+    <string name="notification_title">BMobile FX</string>
+    <string name="notification_text">Audio processing active</string>
+    <string name="notification_title_idle">BMobile FX — Standby</string>
+    <string name="notification_text_idle">Waiting for media playback</string>
     <!-- Power notice -->
     <string name="power_notice">오디오 처리는 재생 중에 추가 CPU를 사용합니다. 배터리를 절약하려면 사용하지 않는 효과를 끄세요.</string>
     <string name="reset_dialog_title">모든 효과를 초기화할까요?</string>

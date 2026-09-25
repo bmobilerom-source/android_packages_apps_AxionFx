@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">Desativado</string>
     <string name="mode_on">Sempre Ligado</string>
     <string name="mode_media">Somente Mídia</string>
@@ -28,21 +28,21 @@
     <string name="status_tap_to_enable">Toque no botão principal para ativar</string>
     <!-- Master -->
     <string name="category_master">Master Limiter</string>
-    <string name="master_enable_title">Habilitar AxionFx</string>
-    <string name="master_enable_summary">Mecanismo global de processamento de áudio</string>
-    <string name="media_only_title">Modo somente mídia</string>
-    <string name="media_only_summary">Processar áudio somente durante a reprodução de mídia</string>
-    <string name="output_gain_title">Ganho na saída</string>
-    <string name="output_gain_summary">Aumentar volume/reduzir</string>
-    <string name="output_pan_title">Balanço de saída</string>
-    <string name="output_pan_summary">Saldo Esquerdo/Direito</string>
-    <string name="limiter_threshold_title">Limite Limiter</string>
-    <string name="limiter_threshold_summary">Nível do limite máximo</string>
-    <string name="surround_delay_title">Atraso do Surround</string>
-    <string name="surround_delay_summary">Tempo de efeito Haas</string>
-    <string name="surround_width_title">Largura Surround</string>
-    <string name="surround_width_summary">Nível de mixagem entre canais</string>
-    <string name="reset_all">Redefinir tudo</string>
+    <string name="master_enable_title">Enable BMobile FX</string>
+    <string name="master_enable_summary">Global audio processing engine</string>
+    <string name="media_only_title">Media-only mode</string>
+    <string name="media_only_summary">Only process audio during media playback</string>
+    <string name="output_gain_title">Output Gain</string>
+    <string name="output_gain_summary">Volume boost/cut</string>
+    <string name="output_pan_title">Output Balance</string>
+    <string name="output_pan_summary">Left/right balance</string>
+    <string name="limiter_threshold_title">Limiter Threshold</string>
+    <string name="limiter_threshold_summary">Limiter ceiling level</string>
+    <string name="surround_delay_title">Surround Delay</string>
+    <string name="surround_delay_summary">Haas effect timing</string>
+    <string name="surround_width_title">Surround Width</string>
+    <string name="surround_width_summary">Cross-channel mix level</string>
+    <string name="reset_all">Reset All</string>
     <!-- Effects navigation -->
     <string name="category_effects">Efeitos avançados</string>
     <string name="nav_equalizer">Equalizador</string>
@@ -219,15 +219,14 @@
     <string name="presets_confirm_rename">Renomear</string>
     <string name="presets_confirm_save">Salvar</string>
     <string name="presets_confirm_cancel">Cancelar</string>
-    <string name="presets_share_subject">AxionFx Preset: %1$s</string>
-    <string name="presets_share_text">Confira minha predefinição de áudio AxionFx personalizada: %1$s!</string>
+    <string name="presets_share_subject">BMobile FX Preset: %1$s</string>
+    <string name="presets_share_text">Check out my custom BMobile FX audio preset: %1$s!</string>
     <!-- Notification -->
-    <string name="notification_channel">Processamento de áudio AxionFx</string>
-    <string name="notification_title">AxionFx</string>
-    <string name="notification_text">Processamento de áudio ativo</string>
-    <string name="notification_title_idle">AxionFx — Standby</string>
-    <string name="notification_text_idle">Aguardando reprodução de mídia</string>
-    <string name="notification_text_not_processing">Processamento de áudio inativo</string>
+    <string name="notification_channel">BMobile FX Audio Processing</string>
+    <string name="notification_title">BMobile FX</string>
+    <string name="notification_text">Audio processing active</string>
+    <string name="notification_title_idle">BMobile FX — Standby</string>
+    <string name="notification_text_idle">Waiting for media playback</string>
     <!-- Power notice -->
     <string name="power_notice">O processamento de áudio usa uma CPU adicional durante a reprodução. Desative os efeitos não utilizados para conservar a bateria.</string>
     <string name="reset_dialog_title">Redefinir todos os efeitos?</string>

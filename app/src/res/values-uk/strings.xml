@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">Вимкнено</string>
     <string name="mode_on">Постійний дисплей</string>
     <string name="mode_media">Лише медіа</string>
@@ -27,22 +27,22 @@
     <string name="status_effects_active">Активно ефектів: %1$d \u2022 приріст %2$d%%</string>
     <string name="status_tap_to_enable">Торкніться головного перемикача для активації</string>
     <!-- Master -->
-    <string name="category_master">Головний обмежувач</string>
-    <string name="master_enable_title">Увімкнути AxionFx</string>
-    <string name="master_enable_summary">Глобальний рушій обробки аудіо</string>
-    <string name="media_only_title">Режим «Тільки медіа»</string>
-    <string name="media_only_summary">Обробляти аудіо лише під час відтворення медіафайлів</string>
-    <string name="output_gain_title">Вихідне підсилення</string>
-    <string name="output_gain_summary">Підсилення/зниження гучності</string>
-    <string name="output_pan_title">Баланс виходу</string>
-    <string name="output_pan_summary">Баланс L/R</string>
-    <string name="limiter_threshold_title">Поріг обмежувача</string>
-    <string name="limiter_threshold_summary">Максимальний рівень обмежувача</string>
-    <string name="surround_delay_title">Затримка об’ємного звуку</string>
-    <string name="surround_delay_summary">Час ефекту Гааса</string>
-    <string name="surround_width_title">Ширина об’ємного звуку</string>
-    <string name="surround_width_summary">Рівень міжканального змішування</string>
-    <string name="reset_all">Скинути все</string>
+    <string name="category_master">Master Limiter</string>
+    <string name="master_enable_title">Enable BMobile FX</string>
+    <string name="master_enable_summary">Global audio processing engine</string>
+    <string name="media_only_title">Media-only mode</string>
+    <string name="media_only_summary">Only process audio during media playback</string>
+    <string name="output_gain_title">Output Gain</string>
+    <string name="output_gain_summary">Volume boost/cut</string>
+    <string name="output_pan_title">Output Balance</string>
+    <string name="output_pan_summary">Left/right balance</string>
+    <string name="limiter_threshold_title">Limiter Threshold</string>
+    <string name="limiter_threshold_summary">Limiter ceiling level</string>
+    <string name="surround_delay_title">Surround Delay</string>
+    <string name="surround_delay_summary">Haas effect timing</string>
+    <string name="surround_width_title">Surround Width</string>
+    <string name="surround_width_summary">Cross-channel mix level</string>
+    <string name="reset_all">Reset All</string>
     <!-- Effects navigation -->
     <string name="category_effects">Додаткові ефекти</string>
     <string name="nav_equalizer">Еквалайзер</string>
@@ -219,15 +219,14 @@
     <string name="presets_confirm_rename">Перейменувати</string>
     <string name="presets_confirm_save">Зберегти</string>
     <string name="presets_confirm_cancel">Скасувати</string>
-    <string name="presets_share_subject">Пресет AxionFx: %1$s</string>
-    <string name="presets_share_text">Ознайомтесь з моїм аудіопресетом AxionFx: %1$s!</string>
+    <string name="presets_share_subject">BMobile FX Preset: %1$s</string>
+    <string name="presets_share_text">Check out my custom BMobile FX audio preset: %1$s!</string>
     <!-- Notification -->
-    <string name="notification_channel">Обробка звуку AxionFx</string>
-    <string name="notification_title">AxionFx</string>
-    <string name="notification_text">Обробка аудіо ввімкнена</string>
-    <string name="notification_title_idle">AxionFx — Режим очікування</string>
-    <string name="notification_text_idle">Очікування відтворення медіафайлів</string>
-    <string name="notification_text_not_processing">Аудіооброблення неактивне</string>
+    <string name="notification_channel">BMobile FX Audio Processing</string>
+    <string name="notification_title">BMobile FX</string>
+    <string name="notification_text">Audio processing active</string>
+    <string name="notification_title_idle">BMobile FX — Standby</string>
+    <string name="notification_text_idle">Waiting for media playback</string>
     <!-- Power notice -->
     <string name="power_notice">Обробка аудіо споживає додаткові ресурси ЦП під час відтворення. Вимкніть невикористовувані ефекти, щоб заощадити заряд акумулятора.</string>
     <string name="reset_dialog_title">Скинути всі ефекти?</string>

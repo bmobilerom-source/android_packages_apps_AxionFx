@@ -16,16 +16,12 @@
 
 #pragma once
 
-#include "../dsp/EnvelopeFollower.h"
-
 namespace axionfx {
 
 class Limiter {
 public:
-    static constexpr int MAX_LOOKAHEAD_SAMPLES = 960;
     static constexpr float DEFAULT_THRESHOLD_DB = -0.1f;
     static constexpr float DEFAULT_RELEASE_MS = 50.0f;
-    static constexpr float LOOKAHEAD_MS = 5.0f;
 
     void configure(float sampleRate);
     void setThreshold(float dB);
@@ -41,12 +37,6 @@ private:
     float mThreshold = 0.989f;
     float mReleaseMs = DEFAULT_RELEASE_MS;
     float mReleaseCoeff = 0.0f;
-
-    int mLookaheadSamples = 240;
-    float mDelayL[MAX_LOOKAHEAD_SAMPLES] = {};
-    float mDelayR[MAX_LOOKAHEAD_SAMPLES] = {};
-    int mDelayPos = 0;
-
     float mGain = 1.0f;
 };
 
