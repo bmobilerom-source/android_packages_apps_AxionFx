@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxionFx</string>
+    <string name="app_name">BMobile FX</string>
     <string name="mode_off">关</string>
     <string name="mode_on">始终开启</string>
     <string name="mode_media">仅限媒体</string>

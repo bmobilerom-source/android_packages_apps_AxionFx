@@ -20,6 +20,7 @@
 #include "AxionFxEngine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include "dsp/WavLoader.h"
@@ -41,7 +42,14 @@ static inline void enableFlushToZero() {
 }
 
 void AxionFxEngine::configure(float sampleRate) {
+    if (sampleRate <= 0.0f) return;
+    // ExoPlayer/Muzza re-issues SET_CONFIG often; rebuilding DSP state zeroes
+    // lookahead buffers and causes continuous silence. Only reconfigure on change.
+    if (std::fabs(sampleRate - mSampleRate) < 0.5f && mConfigured) {
+        return;
+    }
     mSampleRate = sampleRate;
+    mConfigured = true;
     mEqualizer.configure(sampleRate);
     mBassBoost.configure(sampleRate);
     mStereoWidener.configure(sampleRate);
