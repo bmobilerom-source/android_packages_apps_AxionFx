@@ -7,3 +7,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
     vendor/lib/soundfx/libaxionfx_legacy.so \
     vendor/lib64/soundfx/libaxionfx_legacy.so
+
+# Branding Studio ROM apps page: drop unchecked packages from this makefile's list.
+-include vendor/branding/filter-packages.mk
